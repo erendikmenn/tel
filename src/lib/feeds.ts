@@ -47,7 +47,7 @@ export const FEEDS: Feed[] = [
   {
     id: "wsj-markets",
     name: "WSJ Markets",
-    url: "https://feeds.a.dj.com/rss/RSSMarketsMain.xml",
+    url: "https://feeds.content.dowjones.io/public/rss/RSSMarketsMain",
     group: "ekonomi",
     topic: "ekonomi",
   },

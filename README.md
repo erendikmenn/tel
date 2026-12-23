@@ -24,7 +24,7 @@ Saat dilimi Europe/Istanbul. Haberler **en yeniden eskiye** dizilir.
 | --- | --- | --- |
 | BBC Business | `https://feeds.bbci.co.uk/news/business/rss.xml` | |
 | MarketWatch | `https://feeds.content.dowjones.io/public/rss/mw_topstories` | |
-| WSJ Markets | `https://feeds.a.dj.com/rss/RSSMarketsMain.xml` | |
+| WSJ Markets | `https://feeds.content.dowjones.io/public/rss/RSSMarketsMain` | Eski adres (`feeds.a.dj.com`) Ocak 2025'ten beri aynı kalemleri veriyordu |
 | CNBC | `https://www.cnbc.com/id/100003114/device/rss/rss.html` | |
 | Bloomberg HT | `https://www.bloomberght.com/rss` | |
 | Dünya | `https://www.dunya.com/rss` | |
