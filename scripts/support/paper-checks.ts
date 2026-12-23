@@ -1,5 +1,5 @@
 import type { DigestItem } from "../../src/lib/digest";
-import { dropCopies, storyMatcher } from "../../src/lib/dedupe";
+import { dropCopies, storyMatcher, titlePhrases } from "../../src/lib/dedupe";
 import {
   PAPER_BRIEFS,
   PAPER_FLANKERS,
@@ -7,9 +7,12 @@ import {
   PAPER_SIDEBAR,
   PAPER_STORIES,
   PAPER_STRIP,
+  PAPER_PER_AGENDA,
+  PAPER_PER_PUBLISHER,
   WORLD_SOURCES,
   buildPaper,
   clipSummary,
+  coverage,
   findSection,
   firstSentence,
   isAiItem,
@@ -145,6 +148,67 @@ export function printPaper(paper: Paper, log: (line: string) => void = console.l
   for (const item of paper.sidebar) log("  YAN      " + item.title.slice(0, 76));
   for (const item of paper.briefs) log("  KISA     " + item.title.slice(0, 76));
   log("");
+}
+
+/** Önem: bağımsız yayınların ortak seçimi. Havuz kurmaca; başlıklar 23 Aralık 2026 havuzundan. */
+export function checkImportance(now: number, assert: PaperAssert) {
+  const at = (hours: number) => new Date(now - hours * 3600_000).toISOString();
+  let n = 0;
+  const news = (source: string, title: string, hours: number, more: Partial<DigestItem> = {}): DigestItem => ({
+    id: "onem:" + (n += 1),
+    title,
+    link: "https://example.com/" + n,
+    source,
+    isoDate: at(hours),
+    image: "https://example.com/foto.jpg",
+    ...more,
+  });
+  const big = [
+    news("NTV", "Casusluk davasında İmamoğlu için mütalaa açıklandı", 10),
+    news("TRT Haber", "İmamoğlu'nun casusluk davasında mütalaa verildi", 11),
+    news("DW Türkçe", "Casusluk davasında İmamoğlu mütalaası", 11),
+    news("Euronews Türkçe", "Casusluk davası: İmamoğlu için mütalaa", 12),
+  ];
+  const night = news("Habertürk", "Firarinin saklandığı yer şaşırttı", 1);
+  const twin = [news("TRT Haber", "Doğu Ekspresi sezonun ilk seferine çıktı", 3), news("TRT Ekonomi", "Doğu Ekspresi sezonun ilk seferini yaptı", 3)];
+  const service = [
+    news("NTV", "2027 noter ücretleri belli oldu", 2),
+    news("Habertürk", "2027 yılı noter ücretleri belli oldu", 2),
+    news("Cumhuriyet", "Noter ücretleri 2027 belli oldu", 2),
+  ];
+  const sport = news("Habertürk", "Derbide son dakika golü", 1, { topics: ["spor"] });
+  const old = news("AA", "Meclis bütçe teklifini kabul etti", 30);
+  // Hiçbiri ötekine benzemeyen başlık: her haberin kelimeleri kendine özgü bir harfle başlar.
+  const unlike = (i: number) => ["ova", "irmak", "ekin"].map((tail) => String.fromCharCode(97 + (i % 26)) + String.fromCharCode(97 + ((i * 7) % 26)) + tail).join(" ");
+  const filler = Array.from({ length: 24 }, (_, i) => news(["Bianet", "Cumhuriyet", "The Guardian", "Al Jazeera", "NPR", "BBC World"][i % 6], unlike(i), 5));
+  const wage = ["Bakan açıkladı", "Sendikalar tepkili", "İşveren hesapladı", "Marketlerde denetim", "Emekli bekliyor"].map((tail, i) =>
+    news(["NTV", "AA", "Euronews Türkçe", "DW Türkçe", "BBC Türkçe"][i], "Asgari ücret: " + tail, 4),
+  );
+  const pool = [...big, night, ...twin, ...service, sport, old, ...filler, ...wage];
+  const same = storyMatcher(pool);
+  const score = (item: DigestItem) => coverage(item, pool, same, now);
+
+  assert("önem: dört yayının verdiği haber sayılır", score(big[0]) === 4.5, String(score(big[0])));
+  assert("önem: tek yayının haberi 0", score(night) === 0);
+  assert("önem: aynı kuruluşun iki feed'i tek yayın sayılır", score(twin[0]) === 0, String(score(twin[0])));
+
+  const page = pageItems(buildPaper(pool, now, findSection("gundem")));
+  const place = (item: DigestItem) => page.indexOf(item);
+  assert("önem: çok yayının haberi gece düşen haberi geçer", big.includes(page[0]), page[0]?.title);
+  assert("önem: tarife haberi manşete çıkmaz", !service.includes(page[0]));
+  assert("önem: spor haberi gündemin gerisinde", place(sport) === -1 || place(sport) > place(night));
+  assert("önem: dünkü baskının haberi sayfaya girmez", place(old) === -1);
+  assert("sınır: aynı gündemden en fazla " + PAPER_PER_AGENDA, page.filter((item) => wage.includes(item)).length === PAPER_PER_AGENDA);
+  assert("gündem ikilisi ekten etkilenmez", titlePhrases("Asgari ücrette son toplantı")[0] === titlePhrases("Asgari ücretin maliyeti")[0]);
+  assert("yapay zekâ ortak ikili sayılmaz", titlePhrases("Yapay zekâ yarışı").every((phrase) => !phrase.startsWith("yapay")));
+
+  const wide = [...pool, ...Array.from({ length: 30 }, (_, i) => news(["AA", "NTV", "DW Türkçe", "Al Jazeera", "NPR"][i % 5], unlike(i) + " " + unlike(i + 11), 6))];
+  const perSource = new Map<string, number>();
+  for (const item of pageItems(buildPaper(wide, now, findSection("gundem")))) perSource.set(item.source, (perSource.get(item.source) ?? 0) + 1);
+  assert("sınır: bir yayından en fazla " + PAPER_PER_PUBLISHER, Math.max(...perSource.values()) <= PAPER_PER_PUBLISHER, JSON.stringify([...perSource]));
+
+  const quake = news("NTV", "Ege Denizi'nde deprem: İzmir'de de hissedildi", 2, { topics: ["bilim", "ekonomi"] });
+  assert("ekonomi: 'hissedildi' hisse haberi değil", !findSection("ekonomi").match(quake));
 }
 
 /** Sayfadaki bütün haberler, yukarıdan aşağı. */

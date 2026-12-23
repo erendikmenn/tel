@@ -21,6 +21,12 @@ import { normalizeText } from "./text";
  * BoE'nin ve Lagarde'ın ayrı yapay zekâ uyarıları 0,28-0,36.
  */
 export const SAME_STORY_MIN = 0.4;
+/**
+ * Aynı gündem: aynı olay olmasa da aynı konunun başka bir yanı ("asgari ücret
+ * belirlendi" ↔ "sendikalardan asgari ücrete tepki"). Sayfadan eleme için değil,
+ * bir konunun ne kadar büyük olduğunu ölçmek için (bkz. paper.ts → coverage).
+ */
+export const SAME_AGENDA_MIN = 0.25;
 /** Farklı dilde iki başlık için benzerlik tabanı (ölçüldü: aynı olay 0,16+, farklı 0,12). */
 const CROSS_LANGUAGE_MIN = 0.15;
 /** Özel ad "nadir" sayılır: havuzda en fazla bu kadar haberde geçiyorsa (400'de %3). */
@@ -181,7 +187,7 @@ export function storyMatcher(items: DigestItem[]) {
     profile.norm = Math.sqrt([...profile.vector.values()].reduce((sum, weight) => sum + weight * weight, 0));
   }
 
-  return function sameStory(a: DigestItem, b: DigestItem) {
+  return function sameStory(a: DigestItem, b: DigestItem, min = SAME_STORY_MIN) {
     const pa = profiles.get(a);
     const pb = profiles.get(b);
     if (!pa || !pb || a === b) return a === b;
@@ -190,7 +196,7 @@ export function storyMatcher(items: DigestItem[]) {
     let dot = 0;
     for (const [root, weight] of pa.vector) dot += weight * (pb.vector.get(root) ?? 0);
     const similarity = pa.norm && pb.norm ? dot / (pa.norm * pb.norm) : 0;
-    if (similarity >= SAME_STORY_MIN) return true;
+    if (similarity >= min) return true;
     if (pa.turkish === pb.turkish || similarity < CROSS_LANGUAGE_MIN) return false;
 
     const sharedNames = [...pa.title].filter(
@@ -198,6 +204,23 @@ export function storyMatcher(items: DigestItem[]) {
     );
     return sharedNames.length >= 2;
   };
+}
+
+/** Her haberde geçebilen ikililer; ortak olmaları aynı konu demek değildir. */
+const LOOSE_PHRASE = /^(?:\S*\d\S* .+|.+ \S*\d\S*|(?:milyar|milyon|bin) .+|yapay zeka.*)$/;
+
+/**
+ * Başlıktaki ardışık kök ikilileri ("asgari ucret", "merkez banka"). Aynı
+ * konunun çok farklı cümlelerle yazılmış haberlerini tanır; benzerlik ölçüsü
+ * konu büyüdükçe zayıflıyor, çünkü kelimeleri havuzda sıradanlaşıyor.
+ */
+export function titlePhrases(title: string) {
+  // 5 harf: "ücret", "ücreti", "ücrette" aynı kök (burada havuz sözlüğüyle katlama yok).
+  const words = [...roots(title).keys()].map((root) => root.slice(0, 5));
+  return words
+    .slice(1)
+    .map((word, index) => words[index] + " " + word)
+    .filter((phrase) => !LOOSE_PHRASE.test(phrase));
 }
 
 /**
