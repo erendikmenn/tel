@@ -64,14 +64,10 @@ export const FEEDS: Feed[] = [
   { id: "dunya-gazete", name: "Dünya", url: "https://www.dunya.com/rss", group: "ekonomi", topic: "ekonomi" },
   { id: "ekonomim", name: "Ekonomim", url: "https://www.ekonomim.com/rss", group: "ekonomi", topic: "ekonomi" },
   { id: "investing-tr", name: "Investing.com TR", url: "https://tr.investing.com/rss/news.rss", group: "ekonomi", topic: "ekonomi" },
-  {
-    id: "hurriyet-ekonomi",
-    name: "Hürriyet Ekonomi",
-    url: "https://www.hurriyet.com.tr/rss/ekonomi",
-    group: "ekonomi",
-    topic: "ekonomi",
-    limit: 20,
-  },
+  // Hürriyet Ekonomi'nin yerine (beslemesi günlerce güncellenmiyor; 23 Aralık 2026'da en yeni kalemi 60 saatlikti).
+  { id: "trt-ekonomi", name: "TRT Ekonomi", url: "https://www.trthaber.com/ekonomi_articles.rss", group: "ekonomi", topic: "ekonomi", limit: 30 },
+  { id: "aa-ekonomi", name: "AA Ekonomi", url: "https://www.aa.com.tr/tr/rss/default?cat=ekonomi", group: "ekonomi", topic: "ekonomi" },
+  { id: "ntv-para", name: "NTV Para", url: "https://www.ntv.com.tr/ntvpara.rss", group: "ekonomi", topic: "ekonomi" },
 
   // Yapay zekâ: laboratuvarların kendi blogları
   { id: "openai", name: "OpenAI", url: "https://openai.com/news/rss.xml", group: "ai", topic: "teknoloji" },

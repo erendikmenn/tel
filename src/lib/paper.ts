@@ -56,7 +56,9 @@ export const HOME_SOURCES = new Set([
   "Dünya",
   "Ekonomim",
   "Investing.com TR",
-  "Hürriyet Ekonomi",
+  "TRT Ekonomi",
+  "AA Ekonomi",
+  "NTV Para",
 ]);
 
 const HOME_STEMS = ["turkiye", "istanbul", "borsa", "lira", "tcmb", "merkez", "bayrakli"];

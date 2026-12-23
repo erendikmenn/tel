@@ -30,7 +30,9 @@ Saat dilimi Europe/Istanbul. Haberler **en yeniden eskiye** dizilir.
 | Dünya | `https://www.dunya.com/rss` | |
 | Ekonomim | `https://www.ekonomim.com/rss` | |
 | Investing.com TR | `https://tr.investing.com/rss/news.rss` | Tarihleri saat dilimsiz verir; UTC okunur (`feedDate`) |
-| Hürriyet Ekonomi | `https://www.hurriyet.com.tr/rss/ekonomi` | `limit: 20` |
+| TRT Ekonomi | `https://www.trthaber.com/ekonomi_articles.rss` | `limit: 30` |
+| AA Ekonomi | `https://www.aa.com.tr/tr/rss/default?cat=ekonomi` | |
+| NTV Para | `https://www.ntv.com.tr/ntvpara.rss` | |
 
 **Yapay zekâ — laboratuvarların kendi blogları (5).** Hepsi `topic: "teknoloji"` taşır: kalemler başlıkta anahtar kelime olmasa da **Teknoloji & Yapay Zeka** konusuna düşer.
 
