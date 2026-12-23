@@ -12,8 +12,8 @@ import { normalizeText } from "./text";
  * havuzdaki nadirliğiyle (idf) ağırlanır, başlık kökleri iki kat sayılır. İki
  * haber şu durumlarda aynı olaydır:
  * - benzerlik (kosinüs) >= SAME_STORY_MIN, ya da
- * - dilleri farklıysa (TR ↔ EN, kelimeler örtüşmez): başlıklarda en az iki
- *   ortak nadir özel ad ("Christa Pike") ve zayıf bir benzerlik.
+ * - dilleri farklıysa (TR ↔ EN, kelimeler örtüşmez): başlıklarda en az biri
+ *   nadir iki ortak özel ad ("Trump" + "Eisenkot") ve zayıf bir benzerlik.
  * Yönleri zıt piyasa başlıkları ("yükselişle" ↔ "düşüşle") hiç birleşmez.
  *
  * Eşikler 1 Ekim 2026 canlı havuzunda (400 haber) ve fixture'da ölçüldü:
@@ -29,8 +29,8 @@ export const SAME_STORY_MIN = 0.4;
 export const SAME_AGENDA_MIN = 0.25;
 /** Farklı dilde iki başlık için benzerlik tabanı (ölçüldü: aynı olay 0,16+, farklı 0,12). */
 const CROSS_LANGUAGE_MIN = 0.15;
-/** Özel ad "nadir" sayılır: havuzda en fazla bu kadar haberde geçiyorsa (400'de %3). */
-const NAME_MAX_DF = 12;
+/** Özel ad "nadir" sayılır: havuzdaki haberlerin en fazla %3'ünde geçiyorsa (400 haberde 12). */
+const NAME_MAX_SHARE = 0.03;
 const ROOT_LENGTH = 6;
 /** Kökün başı da sözlükteyse ona katlanır; ama en az bu kadar harf ("fon" ≠ "fonksiyon"). */
 const MIN_PREFIX = 4;
@@ -200,9 +200,10 @@ export function storyMatcher(items: DigestItem[]) {
     if (pa.turkish === pb.turkish || similarity < CROSS_LANGUAGE_MIN) return false;
 
     const sharedNames = [...pa.title].filter(
-      ([root, proper]) => proper && pb.title.get(root) === true && (df.get(root) ?? 0) <= NAME_MAX_DF,
+      ([root, proper]) => proper && pb.title.get(root) === true,
     );
-    return sharedNames.length >= 2;
+    const rare = sharedNames.some(([root]) => (df.get(root) ?? 0) <= items.length * NAME_MAX_SHARE);
+    return rare && sharedNames.length >= 2;
   };
 }
 
