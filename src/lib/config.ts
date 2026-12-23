@@ -4,7 +4,7 @@ export const APP_NAME = "Tel";
 // feed'ler zaten en fazla birkaç günlük kalem veriyor ama arada 2+ yıllık bayat kalemler
 // çıkabiliyor (ölçüldü: BBC Türkçe'de 884 günlük bir kalem). Gerçek seçim tarayıcıda.
 export const MAX_AGE_HOURS = 720; // 30 gün: bundan eskisi bayat/hatalı sayılır
-// Güvenlik tavanı. Ölçüm (23 Aralık 2026, 35 feed): 600-750 kalem. Dolarsa en eskiler düşer; onlar çoğunlukla
+// Güvenlik tavanı. Ölçüm (23 Aralık 2026, 35 feed): 917 kalem. Dolarsa en eskiler düşer; onlar çoğunlukla
 // haftada birkaç yazı çıkaran yapay zekâ laboratuvarlarının kalemleri, bu yüzden pay bırakıldı.
 export const MAX_ITEMS = 1000;
 
