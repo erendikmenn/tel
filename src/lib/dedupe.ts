@@ -13,7 +13,9 @@ import { normalizeText } from "./text";
  * haber şu durumlarda aynı olaydır:
  * - benzerlik (kosinüs) >= SAME_STORY_MIN, ya da
  * - dilleri farklıysa (TR ↔ EN, kelimeler örtüşmez): başlıklarda en az biri
- *   nadir iki ortak özel ad ("Trump" + "Eisenkot") ve zayıf bir benzerlik.
+ *   nadir iki ortak özel ad ("Trump" + "Eisenkot") ve zayıf bir benzerlik, ya da
+ * - dilleri aynıysa: iki başlıkta da aynı tam ad ("Clint Eastwood"), özel ad
+ *   olmayan en az bir ortak kök ve SAME_NAME_MIN kadar benzerlik.
  * Yönleri zıt piyasa başlıkları ("yükselişle" ↔ "düşüşle") hiç birleşmez.
  *
  * Eşikler 1 Ekim 2026 canlı havuzunda (400 haber) ve fixture'da ölçüldü:
@@ -29,6 +31,12 @@ export const SAME_STORY_MIN = 0.4;
 export const SAME_AGENDA_MIN = 0.25;
 /** Farklı dilde iki başlık için benzerlik tabanı (ölçüldü: aynı olay 0,16+, farklı 0,12). */
 const CROSS_LANGUAGE_MIN = 0.15;
+/**
+ * Aynı tam adı taşıyan iki başlık için taban. Ölçüm (23 Aralık 2026, 683 haber): Clint Eastwood'un ölümü üç gazetede
+ * 0,30-0,38 benzerlikte kalıp ayrı haber sayılıyordu. Ortak kök şartı, aynı kişinin ayrı haberlerini ayırıyor:
+ * Eisenkot'un iki açıklaması 0,36, Beyaz Saray'ın iki haberi 0,30 benzer ama ad dışında ortak sözcükleri yok.
+ */
+const SAME_NAME_MIN = 0.28;
 /** Özel ad "nadir" sayılır: havuzdaki haberlerin en fazla %3'ünde geçiyorsa (400 haberde 12). */
 const NAME_MAX_SHARE = 0.03;
 const ROOT_LENGTH = 6;
@@ -122,6 +130,14 @@ function roots(text: string): Roots {
   return out;
 }
 
+/** Başlıkta art arda gelen iki özel adın kökleri: "clint eastwo". */
+function fullNames(title: Roots) {
+  const words = [...title];
+  return new Set(
+    words.slice(1).flatMap(([root, proper], index) => (proper && words[index][1] ? [words[index][0] + " " + root] : [])),
+  );
+}
+
 function direction(title: string) {
   const words = normalizeText(title).split(" ");
   const has = (list: string[]) =>
@@ -197,12 +213,21 @@ export function storyMatcher(items: DigestItem[]) {
     for (const [root, weight] of pa.vector) dot += weight * (pb.vector.get(root) ?? 0);
     const similarity = pa.norm && pb.norm ? dot / (pa.norm * pb.norm) : 0;
     if (similarity >= min) return true;
-    if (pa.turkish === pb.turkish || similarity < CROSS_LANGUAGE_MIN) return false;
+    const isRare = (root: string) => (df.get(root) ?? 0) <= items.length * NAME_MAX_SHARE;
+    if (pa.turkish === pb.turkish) {
+      if (similarity < SAME_NAME_MIN) return false;
+      const names = fullNames(pb.title);
+      return (
+        [...pa.title].some(([root, proper]) => !proper && pb.title.get(root) === false) &&
+        [...fullNames(pa.title)].some((name) => names.has(name) && name.split(" ").some(isRare))
+      );
+    }
+    if (similarity < CROSS_LANGUAGE_MIN) return false;
 
     const sharedNames = [...pa.title].filter(
       ([root, proper]) => proper && pb.title.get(root) === true,
     );
-    const rare = sharedNames.some(([root]) => (df.get(root) ?? 0) <= items.length * NAME_MAX_SHARE);
+    const rare = sharedNames.some(([root]) => isRare(root));
     return rare && sharedNames.length >= 2;
   };
 }
