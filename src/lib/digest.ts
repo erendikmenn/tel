@@ -1,5 +1,6 @@
 import Parser from "rss-parser";
 import { FEEDS } from "@/lib/feeds";
+import { isSkipped } from "@/lib/skip";
 import { MAX_AGE_HOURS, MAX_ITEMS, feedDate } from "@/lib/config";
 import { dropCopies } from "@/lib/dedupe";
 import { getFeedXml } from "@/lib/http";
@@ -94,6 +95,7 @@ async function fetchFeed(feed: (typeof FEEDS)[number]) {
   return (parsed.items ?? [])
     .filter((item) => item.title && item.link)
     .filter((item) => isSane(feedDate(item.isoDate, item.pubDate)))
+    .filter((item) => !isSkipped(item.link!))
     // Toplayıcı feed'ler (ör. Google News sorgusu) yüzlerce kalem döndürebiliyor;
     // havuzu domine etmemeleri için kaynak başına sınır verilebilir.
     .slice(0, feed.limit ?? Number.POSITIVE_INFINITY)

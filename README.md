@@ -65,6 +65,7 @@ Bir kaynak cevap vermezse sayfa yine açılır; üstte `ulaşılamayan: …` yaz
 - Sunucu bir **üst küme** çeker: **30 günden yeni her şey** (`MAX_AGE_HOURS`). Kaynak başına yapay sınır yok; `Feed.limit` yalnızca toplayıcı feed'ler için (Google News), genel `MAX_ITEMS = 400` güvenlik tavanı var (`src/lib/config.ts`). Pencere süzgeci **tarayıcıda** uygulanır.
 - Ölçüm (16 Eyl 2026, 15 feed): havuz **307 kalem**; en kalabalık kaynak OpenAI 60, The Guardian 45, BBC World 26.
 - Ekrandaki **varsayılan** görünüm son **24 saat** ve kaynak başına **12** kalemdir; kullanıcı bunları Filtreler panelinden değiştirebilir.
+- Okunacak yazısı olmayan kalemler alınmaz (`src/lib/skip.ts`): video sayfaları ve Investing.com'un otomatik "yönetici hisse sattı" kayıtları.
 - Aynı yazı bir kez gösterilir: kimliği ya da başlığı (Türkçe + aksan normalize, `normalizeText`) aynı olan kalemlerden `FEEDS` sırasında ilk görülen kalır (`dropCopies`; BBC World ile BBC Business aynı yazıyı veriyor).
 
 Yani RSS’ler tarayıcıda sürekli poll edilmez; Next.js sayfayı `revalidate` dolunca baştan kurar. `npm run dev` içinde dosya değişince sayfa yine yenilenir.
