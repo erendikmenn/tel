@@ -10,6 +10,8 @@ export type Feed = {
   limit?: number;
   /** Feed'in tamamı bu konuya aitse: her kaleme bu etiket eklenir. */
   topic?: string;
+  /** Türkiye'den ya da Türkiye için yayın: gündem ve ekonomi baskılarında öne alınır (bkz. isHomeItem). */
+  home?: boolean;
 };
 
 /** Kaynak panelindeki toplu seçim grupları. */
@@ -23,7 +25,7 @@ export const FEED_GROUPS: { id: FeedGroup; label: string }[] = [
 // bu yüzden toplayıcı feed'ler (Google News) en sonda durur.
 export const FEEDS: Feed[] = [
   // Dünya haberleri
-  { id: "bbc-tr", name: "BBC Türkçe", url: "https://feeds.bbci.co.uk/turkce/rss.xml", group: "dunya" },
+  { id: "bbc-tr", name: "BBC Türkçe", url: "https://feeds.bbci.co.uk/turkce/rss.xml", group: "dunya", home: true },
   { id: "bbc-world", name: "BBC World", url: "https://feeds.bbci.co.uk/news/world/rss.xml", group: "dunya" },
   { id: "guardian-world", name: "The Guardian", url: "https://www.theguardian.com/world/rss", group: "dunya" },
   { id: "aljazeera", name: "Al Jazeera", url: "https://www.aljazeera.com/xml/rss/all.xml", group: "dunya" },
@@ -60,14 +62,26 @@ export const FEEDS: Feed[] = [
   },
   // Türkiye finansı: ekonomi baskısının manşeti buradan çıkar (ölçüldü:
   // yalnızca ABD/Fed kaynaklarıyla sayfa Türkiye gündemini hiç göstermiyordu).
-  { id: "bloomberght", name: "Bloomberg HT", url: "https://www.bloomberght.com/rss", group: "ekonomi", topic: "ekonomi" },
-  { id: "dunya-gazete", name: "Dünya", url: "https://www.dunya.com/rss", group: "ekonomi", topic: "ekonomi" },
-  { id: "ekonomim", name: "Ekonomim", url: "https://www.ekonomim.com/rss", group: "ekonomi", topic: "ekonomi" },
-  { id: "investing-tr", name: "Investing.com TR", url: "https://tr.investing.com/rss/news.rss", group: "ekonomi", topic: "ekonomi" },
+  { id: "bloomberght", name: "Bloomberg HT", url: "https://www.bloomberght.com/rss", group: "ekonomi", topic: "ekonomi", home: true },
+  { id: "dunya-gazete", name: "Dünya", url: "https://www.dunya.com/rss", group: "ekonomi", topic: "ekonomi", home: true },
+  { id: "ekonomim", name: "Ekonomim", url: "https://www.ekonomim.com/rss", group: "ekonomi", topic: "ekonomi", home: true },
+  { id: "investing-tr", name: "Investing.com TR", url: "https://tr.investing.com/rss/news.rss", group: "ekonomi", topic: "ekonomi", home: true },
   // Hürriyet Ekonomi'nin yerine (beslemesi günlerce güncellenmiyor; 23 Aralık 2026'da en yeni kalemi 60 saatlikti).
-  { id: "trt-ekonomi", name: "TRT Ekonomi", url: "https://www.trthaber.com/ekonomi_articles.rss", group: "ekonomi", topic: "ekonomi", limit: 30 },
-  { id: "aa-ekonomi", name: "AA Ekonomi", url: "https://www.aa.com.tr/tr/rss/default?cat=ekonomi", group: "ekonomi", topic: "ekonomi" },
-  { id: "ntv-para", name: "NTV Para", url: "https://www.ntv.com.tr/ntvpara.rss", group: "ekonomi", topic: "ekonomi" },
+  { id: "trt-ekonomi", name: "TRT Ekonomi", url: "https://www.trthaber.com/ekonomi_articles.rss", group: "ekonomi", topic: "ekonomi", limit: 30, home: true },
+  { id: "aa-ekonomi", name: "AA Ekonomi", url: "https://www.aa.com.tr/tr/rss/default?cat=ekonomi", group: "ekonomi", topic: "ekonomi", home: true },
+  { id: "ntv-para", name: "NTV Para", url: "https://www.ntv.com.tr/ntvpara.rss", group: "ekonomi", topic: "ekonomi", home: true },
+
+  // Türkiye gündemi. Tek Türkçe kaynak BBC Türkçe'yken 30 manşetin 27'si ondan çıkıyordu (Kasım-Aralık 2026).
+  // Finans feed'lerinden SONRA durur: aynı haber TRT Ekonomi'de de varsa ekonomi baskısının kopyası kalır.
+  // Habertürk'te editörün seçtiği manşet feed'i kullanılır; bütün haberleri üçüncü sayfa ağırlıklı.
+  { id: "trt", name: "TRT Haber", url: "https://www.trthaber.com/sondakika.rss", group: "dunya", home: true },
+  { id: "aa", name: "AA", url: "https://www.aa.com.tr/tr/rss/default?cat=guncel", group: "dunya", home: true },
+  { id: "ntv", name: "NTV", url: "https://www.ntv.com.tr/gundem.rss", group: "dunya", home: true },
+  { id: "dw-tr", name: "DW Türkçe", url: "https://rss.dw.com/rdf/rss-tur-all", group: "dunya", home: true },
+  { id: "euronews-tr", name: "Euronews Türkçe", url: "https://tr.euronews.com/rss", group: "dunya", home: true },
+  { id: "haberturk", name: "Habertürk", url: "https://www.haberturk.com/rss/manset.xml", group: "dunya", home: true },
+  { id: "cumhuriyet", name: "Cumhuriyet", url: "https://www.cumhuriyet.com.tr/rss/son_dakika.xml", group: "dunya", home: true, limit: 60 },
+  { id: "bianet", name: "Bianet", url: "https://bianet.org/rss/bianet", group: "dunya", home: true, limit: 30 },
 
   // Yapay zekâ: laboratuvarların kendi blogları
   { id: "openai", name: "OpenAI", url: "https://openai.com/news/rss.xml", group: "ai", topic: "teknoloji" },

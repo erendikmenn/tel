@@ -50,16 +50,7 @@ export type PaperSectionId = "ai" | "ekonomi" | "gundem";
  * haberleriyle doluyordu; "Borsa düştü, tutuklamalar" gibi manşetlik haberler
  * sayfaya hiç girmiyordu (ölçüldü).
  */
-export const HOME_SOURCES = new Set([
-  "BBC Türkçe",
-  "Bloomberg HT",
-  "Dünya",
-  "Ekonomim",
-  "Investing.com TR",
-  "TRT Ekonomi",
-  "AA Ekonomi",
-  "NTV Para",
-]);
+export const HOME_SOURCES = new Set(FEEDS.filter((feed) => feed.home).map((feed) => feed.name));
 
 const HOME_STEMS = ["turkiye", "istanbul", "borsa", "lira", "tcmb", "merkez", "bayrakli"];
 
