@@ -46,9 +46,16 @@ const LOOKUP_TTL_MS = 30 * 60_000;
 // yazılık bir tur 45 MB indiriyordu, böyle 9 MB (13 Ekim 2026).
 const PAGE_HEAD = { maxBytes: 120_000, stopAt: "</head>" };
 // Aynı anda en fazla 16 sayfa. Sınırsızken bir sayfa üretimi ~120 isteği birden
-// atıyordu (CNBC'ye 30, Al Jazeera'ya 25). 16, herkes yanıtsız kalsa bile
-// (120 / 16 × 5 sn ≈ 40 sn) Next'in sayfa başına 60 sn'lik derleme sınırının altında.
+// atıyordu (CNBC'ye 30, Al Jazeera'ya 25).
 const MAX_LOOKUPS = 16;
+/**
+ * Bir sayfa üretiminin görsel aramasına ayırdığı toplam süre; dolunca sıradakiler
+ * aranmaz, haber görselsiz kalır. Next sayfa başına 60 sn'den uzun süren derlemeyi
+ * düşürüyor; 35 kaynakla 377 yazı sayfası var ve hepsi yanıtsız kalsa arama 118 sn
+ * sürerdi (23 Aralık 2026). Beslemeler 8 sn + 30 sn + son istek 5 sn ≈ 43 sn.
+ * En yeni haber ilk sırada olduğundan süre dolarsa eskiler görselsiz kalır.
+ */
+export const IMAGE_BUDGET_MS = 30_000;
 
 /** Sayfanın og:image / twitter:image adresi, HTML kaçışları çözülmüş (itemImage'daki <img> gibi). */
 export function metaImage(html: string) {
@@ -75,13 +82,17 @@ const lookups = new Map<string, { at: number; image: Promise<string | undefined>
  * derlemede kendiliğinden yapıyordu: dört sayfa aynı ~120 yazıyı arıyor,
  * önbelleksiz derleme 192 yerine 572 sayfa isteği attı (13 Ekim 2026).
  * Başarısız istek (zaman aşımı, 403) saklanmaz, sonraki çağrı yeniden dener.
+ * `deadline` geçtikten sonra yeni istek başlamaz (bkz. IMAGE_BUDGET_MS).
  */
-export function pageImage(url: string) {
+export function pageImage(url: string, deadline = Number.POSITIVE_INFINITY) {
   const now = Date.now();
   for (const [key, entry] of lookups) if (now - entry.at > LOOKUP_TTL_MS) lookups.delete(key);
   const known = lookups.get(url);
   if (known) return known.image;
-  const image = inTurn(() => lookUpImage(url)).catch(() => {
+  const image = inTurn(async () => {
+    if (Date.now() > deadline) throw new Error("Image budget spent");
+    return lookUpImage(url);
+  }).catch(() => {
     lookups.delete(url);
     return undefined;
   });
