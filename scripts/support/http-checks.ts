@@ -125,6 +125,16 @@ export async function checkPageFetch(assert: HttpAssert) {
     "en çok " + peak + " eşzamanlı, " + queued.filter(Boolean).length + "/50 görsel",
   );
 
+  // Süre dolunca sıradakiler aranmaz ama hepsi biter; sonraki sayfa üretimi aynı yazıyı yeniden arayabilir.
+  const late = Array.from({ length: 40 }, (_, i) => base + "/sira/gec-" + i);
+  const partly = await Promise.all(late.map((url) => pageImage(url, Date.now() + 10)));
+  const asked = late.filter((url) => hits[url.slice(base.length)]).length;
+  assert(
+    "görsel: süre dolunca yeni istek başlamaz, başlamış olan biter",
+    asked === 16 && partly.filter(Boolean).length === 16 && (await pageImage(late[39])) === base + "/img/s.jpg",
+    asked + " istek, " + partly.filter(Boolean).length + " görsel",
+  );
+
   server.closeAllConnections();
   await new Promise((resolve) => server.close(resolve));
 }

@@ -3,8 +3,9 @@ import { REAL_ITEMS } from "./fixtures/real-items";
 import { checkFilterRules, printExamples, printTopicReport } from "./support/filter-checks";
 import { checkFeedDecode, checkPageFetch } from "./support/http-checks";
 import { checkImageRules } from "./support/image-checks";
-import { checkDuplicateRules, checkPaperRules, checkPaperSections, printPaper } from "./support/paper-checks";
+import { checkDuplicateRules, checkImportance, checkPaperRules, checkPaperSections, printPaper } from "./support/paper-checks";
 import { checkReadRules } from "./support/read-checks";
+import { checkSkipRules } from "./support/skip-checks";
 
 let failed = false;
 
@@ -26,6 +27,8 @@ checkReadRules(REAL_ITEMS, assert);
 checkPaperRules(REAL_ITEMS, assert);
 checkPaperSections(REAL_ITEMS, Date.now(), assert);
 checkDuplicateRules(REAL_ITEMS, Date.now(), assert);
+checkImportance(Date.now(), assert);
+checkSkipRules(assert);
 checkImageRules(assert);
 checkFeedDecode(assert);
 

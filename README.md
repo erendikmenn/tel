@@ -6,9 +6,9 @@ Saat dilimi Europe/Istanbul. Haberler **en yeniden eskiye** dizilir.
 
 ## Kaynaklar
 
-**24 kaynak** (5 dünya + 9 finans + 10 yapay zekâ). Liste `src/lib/feeds.ts` içinde; eklemek veya çıkarmak oradan.
+**35 kaynak** (13 gündem + 11 finans + 11 yapay zekâ). Liste `src/lib/feeds.ts` içinde; eklemek veya çıkarmak oradan.
 
-**Dünya haberleri (5)**
+**Türkiye ve dünya haberleri (13).** Türkiye kaynakları `home: true` taşır; gündem baskısında öne alınır.
 
 | Kaynak | RSS |
 | --- | --- |
@@ -17,20 +17,30 @@ Saat dilimi Europe/Istanbul. Haberler **en yeniden eskiye** dizilir.
 | The Guardian (world) | `https://www.theguardian.com/world/rss` |
 | Al Jazeera | `https://www.aljazeera.com/xml/rss/all.xml` |
 | NPR | `https://feeds.npr.org/1001/rss.xml` |
+| TRT Haber | `https://www.trthaber.com/sondakika.rss` |
+| AA | `https://www.aa.com.tr/tr/rss/default?cat=guncel` |
+| NTV | `https://www.ntv.com.tr/gundem.rss` |
+| DW Türkçe | `https://rss.dw.com/rdf/rss-tur-all` |
+| Euronews Türkçe | `https://tr.euronews.com/rss` |
+| Habertürk (manşet) | `https://www.haberturk.com/rss/manset.xml` |
+| Cumhuriyet | `https://www.cumhuriyet.com.tr/rss/son_dakika.xml` |
+| Bianet | `https://bianet.org/rss/bianet` |
 
-**Finans & ekonomi (9).** Hepsi `topic: "ekonomi"` taşır; `/gazete/ekonomi` baskısının havuzu buradan dolar. Türkiye kaynakları ekonomi baskısının manşetini taşır.
+**Finans & ekonomi (11).** Hepsi `topic: "ekonomi"` taşır; `/gazete/ekonomi` baskısının havuzu buradan dolar. Türkiye kaynakları ekonomi baskısının manşetini taşır.
 
 | Kaynak | RSS | Not |
 | --- | --- | --- |
 | BBC Business | `https://feeds.bbci.co.uk/news/business/rss.xml` | |
 | MarketWatch | `https://feeds.content.dowjones.io/public/rss/mw_topstories` | |
-| WSJ Markets | `https://feeds.a.dj.com/rss/RSSMarketsMain.xml` | |
+| WSJ Markets | `https://feeds.content.dowjones.io/public/rss/RSSMarketsMain` | Eski adres (`feeds.a.dj.com`) Ocak 2025'ten beri aynı kalemleri veriyordu |
 | CNBC | `https://www.cnbc.com/id/100003114/device/rss/rss.html` | |
 | Bloomberg HT | `https://www.bloomberght.com/rss` | |
 | Dünya | `https://www.dunya.com/rss` | |
 | Ekonomim | `https://www.ekonomim.com/rss` | |
 | Investing.com TR | `https://tr.investing.com/rss/news.rss` | Tarihleri saat dilimsiz verir; UTC okunur (`feedDate`) |
-| Hürriyet Ekonomi | `https://www.hurriyet.com.tr/rss/ekonomi` | `limit: 20` |
+| TRT Ekonomi | `https://www.trthaber.com/ekonomi_articles.rss` | `limit: 30` |
+| AA Ekonomi | `https://www.aa.com.tr/tr/rss/default?cat=ekonomi` | |
+| NTV Para | `https://www.ntv.com.tr/ntvpara.rss` | |
 
 **Yapay zekâ — laboratuvarların kendi blogları (5).** Hepsi `topic: "teknoloji"` taşır: kalemler başlıkta anahtar kelime olmasa da **Teknoloji & Yapay Zeka** konusuna düşer.
 
@@ -42,7 +52,7 @@ Saat dilimi Europe/Istanbul. Haberler **en yeniden eskiye** dizilir.
 | Hugging Face | `https://huggingface.co/blog/feed.xml` |
 | NVIDIA | `https://blogs.nvidia.com/feed/` |
 
-**Yapay zekâ — medya (4 + 1 toplayıcı).**
+**Yapay zekâ — medya (5 + 1 toplayıcı).**
 
 | Kaynak | RSS | Not |
 | --- | --- | --- |
@@ -50,6 +60,7 @@ Saat dilimi Europe/Istanbul. Haberler **en yeniden eskiye** dizilir.
 | The Verge AI | `theverge.com/rss/ai-artificial-intelligence/index.xml` | |
 | Wired AI | `wired.com/feed/tag/ai/latest/rss` | |
 | The Decoder | `the-decoder.com/feed/` | AI odaklı |
+| ShiftDelete | `shiftdelete.net/feed` | Türkçe; `aiOnly`: yalnızca başlığında yapay zekâ geçen yazılar |
 | Anthropic (Google News) | `news.google.com/rss/search?q=Anthropic` | **Resmî RSS'i yok** (anthropic.com'da tüm adresler 404); haberleri Google News sorgusuyla gelir, `limit: 12` ile havuzu domine etmesi engellenir |
 
 Anthropic, Meta AI, Mistral ve xAI'nin **resmî RSS'i yok** — ölçüldü (hepsi 404). Google News sorgusu bu boşluğu kapatıyor; kalemler ilgili haberin kaynağına çıkar.
@@ -59,10 +70,11 @@ Bir kaynak cevap vermezse sayfa yine açılır; üstte `ulaşılamayan: …` yaz
 ## Ne sıklıkla yenilenir
 
 - Anasayfa `src/app/page.tsx` içindeki `revalidate` kadar sürede bir yeniden üretilir (varsayılan 1800 sn / 30 dk). Intro'daki geri sayım da aynı değeri okuduğu için süre değişince sayaç kendiliğinden uyum sağlar.
-- Her üretimde 24 feed **paralel** çekilir: `getFeedXml` indirir (`src/lib/http.ts`; zaman aşımı 8 sn, gzip'li gövdeyi başlık yazmasa da açar), `rss-parser` ayrıştırır.
-- Sunucu bir **üst küme** çeker: **30 günden yeni her şey** (`MAX_AGE_HOURS`). Kaynak başına yapay sınır yok; `Feed.limit` yalnızca toplayıcı feed'ler için (Google News), genel `MAX_ITEMS = 400` güvenlik tavanı var (`src/lib/config.ts`). Pencere süzgeci **tarayıcıda** uygulanır.
-- Ölçüm (16 Eyl 2026, 15 feed): havuz **307 kalem**; en kalabalık kaynak OpenAI 60, The Guardian 45, BBC World 26.
+- Her üretimde 35 feed **paralel** çekilir: `getFeedXml` indirir (`src/lib/http.ts`; zaman aşımı 8 sn, gzip'li gövdeyi başlık yazmasa da açar), `rss-parser` ayrıştırır.
+- Sunucu bir **üst küme** çeker: **30 günden yeni her şey** (`MAX_AGE_HOURS`). Kaynak başına yapay sınır yok; `Feed.limit` yalnızca toplayıcı feed'ler için (Google News), genel `MAX_ITEMS = 1000` güvenlik tavanı var (`src/lib/config.ts`). Pencere süzgeci **tarayıcıda** uygulanır.
+- Ölçüm (23 Ara 2026, 35 feed): havuz **917 kalem**; en kalabalık kaynak OpenAI 66, Cumhuriyet 60, WSJ Markets 57.
 - Ekrandaki **varsayılan** görünüm son **24 saat** ve kaynak başına **12** kalemdir; kullanıcı bunları Filtreler panelinden değiştirebilir.
+- Okunacak yazısı olmayan kalemler alınmaz (`src/lib/skip.ts`): video sayfaları ve Investing.com'un otomatik "yönetici hisse sattı" kayıtları.
 - Aynı yazı bir kez gösterilir: kimliği ya da başlığı (Türkçe + aksan normalize, `normalizeText`) aynı olan kalemlerden `FEEDS` sırasında ilk görülen kalır (`dropCopies`; BBC World ile BBC Business aynı yazıyı veriyor).
 
 Yani RSS’ler tarayıcıda sürekli poll edilmez; Next.js sayfayı `revalidate` dolunca baştan kurar. `npm run dev` içinde dosya değişince sayfa yine yenilenir.
@@ -84,7 +96,7 @@ Anasayfadaki `NewsExplorer` (client) arama ve filtreyi uygular, sonra aynı `spl
 Anasayfanın üstündeki çubuktan arama yapılır; yanındaki **Filtreler** panelinden kaynak, pencere ve kaynak başına sayı seçilir. Hepsi **tarayıcıda** çalışır: sunucu bir kez üst kümeyi üretir (pratikte ~125 kalem), arama/filtre sunucuya istek atmadan anında uygulanır.
 
 - **Arama** (`q`): kelime bazlı. Büyük-küçük harf ve aksan farkı gözetilmez (`AI` = `ai`, `İran` = `iran`). Noktalama ve tire kelimeyi **böler** (`AI-generated` → `ai generated`). **3 harften kısa** sorgular yalnızca **tam kelime** eşleşir (`ai` → sadece `AI`; `aim`/`aid`/`airport`/`ailem` değil); **3+ harf** prefix de kabul eder (`lib` → `libya`, `iran` → `iranian`/`iranbacked`). Varsayılan olarak tüm kelimeler eşleşmeli.
-- **Kaynak**: çoklu seçim; seçilenler aralarında **VEYA**, diğer filtrelerle **VE**. 24 kaynak var: liste **5 satırda kalır ve kaydırılır** (panel büyümesin), **seçili kaynaklar en üste** çıkar. Üstteki **Dünya (5)**, **Finans (9)** ve **Yapay zekâ (10)** kısayolları bir grubun tamamını tek tıkla seçer/bırakır (`Feed.group`).
+- **Kaynak**: çoklu seçim; seçilenler aralarında **VEYA**, diğer filtrelerle **VE**. 35 kaynak var: liste **5 satırda kalır ve kaydırılır** (panel büyümesin), **seçili kaynaklar en üste** çıkar. Üstteki **Dünya (13)**, **Finans (11)** ve **Yapay zekâ (11)** kısayolları bir grubun tamamını tek tıkla seçer/bırakır (`Feed.group`).
 - **Pencere**: son 1 / 6 / 12 / 24 saat ya da **Tümü** (varsayılan **24 saat**), tarayıcıda uygulanır. **Ölçüm (kaynak başına 12):** 1s → 22, 6s → 58, 12s → 63, 24s → 95, Tümü → 169. Kaynak başına **20+** ile: 6s → 72, 12s → 96, 24s → 141, Tümü → 307. 36 ve 48 saat seçenekleri, kaynak başına sınır bağlayıcı olduğu için kaldırılmıştı; yapay zekâ feed'leriyle pencere yeniden ayrışıyor (24s 95'e karşı Tümü 169). **Tümü** = feed'in verdiği her şey; gerçek uzun pencereler arşiv (`0.3`) ile gelir.
 - **Kaynak başına**: 6 / 12 / 16 / **20+** (sınırsız; varsayılan **12**); `takePerSource()` ile tarayıcıda uygulanır, üretken bir kaynak sayfayı domine etmez.
 - **Kategori**: 9 konu + Diğer; `DigestFilter.category` ile süzülür (aşağıdaki **Kategoriler** bölümü).
@@ -121,8 +133,10 @@ Kurallar:
 `/gazete` adresinde **kural motoruyla** dizilen bir gazete ön sayfası var. Model yok, rastgelelik yok: aynı veri her zaman aynı sayfayı üretir (test edilir).
 
 - **Havuz:** yapay zekâ kaynakları (`Feed.group === "ai"`) + başlığında AI geçen diğer haberler (ölçüm: ~192 aday).
-- **Baskılar:** aynı dizgi üç havuzla basılır (`PAPER_SECTIONS`): `/gazete` yapay zekâ, `/gazete/gundem` dünya kaynakları, `/gazete/ekonomi` konusu ekonomi olup başlığında güçlü bir ekonomi sinyali taşıyanlar. Gündem ve ekonomide Türkiye sinyalli haberler +3 puanla öne alınır. Başka bölüm adı 404 döner.
-- **Puan:** tazelik (≤3s 4 · ≤8s 3 · ≤24s 2 · üstü 1) + görsel (2) + başlığın sığması (≤70 harf 2 · ≤100 1) — en fazla 8.
+- **Baskılar:** aynı dizgi üç havuzla basılır (`PAPER_SECTIONS`): `/gazete` yapay zekâ, `/gazete/gundem` dünya kaynakları, `/gazete/ekonomi` konusu ekonomi olup başlığında güçlü bir ekonomi sinyali taşıyanlar. Gündem ve ekonomide Türkiye sinyalli haberler, yapay zekâda alanın kendi yayınları +1 puanla öne alınır. Başka bölüm adı 404 döner.
+- **Önem (model yok):** aynı gündemi kaç **ayrı yayın kuruluşu** vermiş (`coverage`, son 36 saat)? İlkinden sonraki her kuruluş 1, aynı olayı veren her kuruluş yarım puan daha; en fazla 7. Aynı kuruluşun feed'leri (`Feed.publisher`) tek sayılır.
+- **Haberin kendi puanı:** tazelik (≤12s 2 · ≤24s 1 · daha eskisi −3, çünkü dünkü baskının havuzundaydı) + görsel (1) + başlığın sığması (≤100 harf 1) — en fazla 4. Gündem ve ekonomide spor ile kültür −3; tarife, hesaplama, "saat kaçta" yazıları −4.
+- **Sınırlar:** sayfada bir yayın kuruluşundan en fazla 5, aynı gündemden en fazla 3 haber; havuz darsa fazlası yine de kullanılır, sayfa boş kalmaz.
 - **Dizgi:** üst bant (3 kısa teaser) → **gotik künye** → künye şeridi (gün · tarih · sayı) → manşet + italik deck → **fotoğrafın SOLUNA ve SAĞINA iki ayrı haber** (flanker) → gerekçeli 3 kolon manşet gövdesi (ilk harf büyük) → 3 fotoğraflı haber + çerçeveli **Öne çıkanlar** sütunu → **3 kolon kısa kısa** (kaynak kendi satırında, başlık en fazla 2 satır) → sayfanın dibinde **kalın siyah kapanış çizgisi**. Alt bilgi metni **yok**; kaynak her haberin kendi etiketinde görünür.
 - **Baskı:** A4 210×297 mm, **tek sayfa** ve **sayfa dipine kadar dolu**. Baskıda `.paper` yüksekliği **282 mm**'ye sabitlenir (`overflow: hidden`), içerik de puntoyla o yüksekliğe göre ölçeklenir. Ölçüm PDF'in kendisinden yapılır: `pdftoppm` ile sayfa resme çevrilip en alt koyu piksel aranır → son içerik sayfa dibinden **2 mm** yukarıda (kalan 7 mm zaten `@page` kenar payı). Manşet künyesi 60 px, banner 40 px, gövde 12 px, manşet fotoğrafı 63 mm, haber fotoğrafı 31 mm. Fotoğraflar **renkli** (`print-color-adjust: exact`).
 - **PDF indir (tek tık):** **PDF indir** düğmesi `/gazete/pdf` rotasına gider. Rota Chrome'u **CDP ile** açar, sayfayı **196 mm** (yazdırma alanı) genişlikte yazdırma görünümünde ölçer; artan boşluğu **kısa kısa bloğunun `min-height`'ına** ekler (kolonlar öğeleri yayar, sayfa tam dolar) ve `Page.printToPDF` ile basar. Böylece **her zaman tek sayfa, kenara kadar dolu, hiçbir satır kesilmez**; yazdırma penceresi açılmadığı için `localhost` satırı da çıkmaz. Uzun gün emniyeti: içerik yine taşarsa yalnızca **küçültme** yönünde ölçek uygulanır (`scale < 1` daraltmaz, genişletir). `scale > 1` kullanmak sayfayı daraltıp metni uzattığı için terk edildi. Tarayıcı yolu: `CHROME_PATH` → macOS uygulama yolları → Playwright önbelleği. Yazdırmada `html`/`body` arka planı **beyaza** çevrilir: uygulamanın gri gövde rengi (`#e7e9ed`), kâğıdın bittiği yerle yazdırma alanının bittiği yer arasındaki ince şeride sızıp sayfanın altında gri bir bant bırakıyordu (ölçüldü).
@@ -175,7 +189,7 @@ npm start
 
 ```bash
 npm test          # dondurulmuş gerçek feed snapshot'ı (hızlı, ağsız)
-npm run test:live # canlı 24 RSS ile aynı kontroller
+npm run test:live # canlı 35 RSS ile aynı kontroller
 npm run fixtures  # snapshot'ı canlıdan yenile
 npm run bulten    # bugünün bülteni (canlı): manşet, sayfa haberleri, kısa kısa, konu dağılımı
 ```
@@ -184,7 +198,7 @@ npm run bulten    # bugünün bülteni (canlı): manşet, sayfa haberleri, kısa
 
 | Ne | Nerede | Varsayılan |
 | --- | --- | --- |
-| Kaynak listesi | `src/lib/feeds.ts` | **24 feed** (5 dünya + 9 finans + 10 yapay zekâ) |
+| Kaynak listesi | `src/lib/feeds.ts` | **35 feed** (13 gündem + 11 finans + 11 yapay zekâ) |
 | Sayfa yenileme | `src/app/page.tsx` → `revalidate` | 1800 sn (30 dk) |
 | Pencere seçenekleri | `src/lib/config.ts` → `WINDOW_OPTIONS` | 1 saat … 24 saat + Tümü (varsayılan 24 saat) |
 | Fetch akıl sağlığı | `src/lib/config.ts` → `MAX_AGE_HOURS` | 30 gün (bundan eskisi elenir) |

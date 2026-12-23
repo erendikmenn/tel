@@ -1,9 +1,10 @@
 import Parser from "rss-parser";
 import { FEEDS } from "@/lib/feeds";
+import { isSkipped } from "@/lib/skip";
 import { MAX_AGE_HOURS, MAX_ITEMS, feedDate } from "@/lib/config";
 import { dropCopies } from "@/lib/dedupe";
 import { getFeedXml } from "@/lib/http";
-import { pageImage } from "@/lib/image";
+import { IMAGE_BUDGET_MS, pageImage } from "@/lib/image";
 import { itemImage, type MediaNode } from "@/lib/media";
 import { decodeEntities, normalizeText } from "@/lib/text";
 import { classify } from "@/lib/topics";
@@ -94,6 +95,7 @@ async function fetchFeed(feed: (typeof FEEDS)[number]) {
   return (parsed.items ?? [])
     .filter((item) => item.title && item.link)
     .filter((item) => isSane(feedDate(item.isoDate, item.pubDate)))
+    .filter((item) => !isSkipped(feed, item.link!, item.title!))
     // Toplayıcı feed'ler (ör. Google News sorgusu) yüzlerce kalem döndürebiliyor;
     // havuzu domine etmemeleri için kaynak başına sınır verilebilir.
     .slice(0, feed.limit ?? Number.POSITIVE_INFINITY)
@@ -142,10 +144,11 @@ export async function buildDigest(): Promise<Digest> {
   // Kaynak başına sınır yok; yalnızca genel güvenlik tavanı.
   const newest = unique.slice(0, MAX_ITEMS);
 
+  const deadline = Date.now() + IMAGE_BUDGET_MS;
   const filled = await Promise.all(
     newest.map(async (item) => {
       if (item.image) return item;
-      return { ...item, image: await pageImage(item.link) };
+      return { ...item, image: await pageImage(item.link, deadline) };
     }),
   );
 

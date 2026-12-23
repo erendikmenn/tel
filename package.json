@@ -13,7 +13,7 @@
     "bulten": "tsc -p tsconfig.test.json && node .test-build/scripts/bulletin.js"
   },
   "dependencies": {
-    "next": "16.3.5",
+    "next": "^16.5.3",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "rss-parser": "^3.13.0"
@@ -24,7 +24,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.3.5",
+    "eslint-config-next": "^16.5.3",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

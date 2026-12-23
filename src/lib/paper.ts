@@ -1,6 +1,6 @@
-import { dropRepeats, storyMatcher } from "./dedupe";
+import { SAME_AGENDA_MIN, dropRepeats, storyMatcher, titlePhrases } from "./dedupe";
 import type { DigestItem } from "./digest";
-import { FEEDS } from "./feeds";
+import { FEEDS, publisherOf } from "./feeds";
 import { normalizeText } from "./text";
 
 /**
@@ -30,7 +30,10 @@ const EKONOMI_STEMS = [
   "petrol", "oil", "dolar", "dollar", "euro", "butce", "budget", "issiz", "unemploy",
   "finan", "ekonom", "hisse", "stock", "borc", "debt", "vergi", "gdp", "ihracat",
   "export", "ithalat", "import", "sanayi", "industr", "ticaret", "trade",
+  "asgari", "emekli", "maas", "yatirim", "kredi", "konut", "iflas", "konkordat", "tcmb", "imf",
 ];
+/** "hisse" kökü depremi de tutuyordu: "İzmir'de de hissedildi" ekonomi sayfasına giriyordu (23 Aralık 2026). */
+const EKONOMI_NOT = "hissed";
 
 /**
  * Başlıkta güçlü bir ekonomi sinyali var mı? Kök eşleşmesi kullanılır
@@ -39,8 +42,10 @@ const EKONOMI_STEMS = [
  */
 function hasEconomySignal(title: string) {
   const words = normalizeText(title).split(" ");
-  return EKONOMI_STEMS.some((stem) => words.some((word) => word.startsWith(stem)));
+  return words.some((word) => !word.startsWith(EKONOMI_NOT) && EKONOMI_STEMS.some((stem) => word.startsWith(stem)));
 }
+
+type SameStory = ReturnType<typeof storyMatcher>;
 
 export type PaperSectionId = "ai" | "ekonomi" | "gundem";
 
@@ -50,14 +55,7 @@ export type PaperSectionId = "ai" | "ekonomi" | "gundem";
  * haberleriyle doluyordu; "Borsa düştü, tutuklamalar" gibi manşetlik haberler
  * sayfaya hiç girmiyordu (ölçüldü).
  */
-export const HOME_SOURCES = new Set([
-  "BBC Türkçe",
-  "Bloomberg HT",
-  "Dünya",
-  "Ekonomim",
-  "Investing.com TR",
-  "Hürriyet Ekonomi",
-]);
+export const HOME_SOURCES = new Set(FEEDS.filter((feed) => feed.home).map((feed) => feed.name));
 
 const HOME_STEMS = ["turkiye", "istanbul", "borsa", "lira", "tcmb", "merkez", "bayrakli"];
 
@@ -152,15 +150,59 @@ export function isAiItem(item: DigestItem, aiSources: Set<string> = AI_SOURCES) 
   return AI_WORDS.some((word) => words.has(word));
 }
 
-/** Tazelik (4) + görsel (2) + başlık sığması (2) = en fazla 8 puan. */
+/**
+ * Haberin kendi puanı: tazelik (2) + görsel (1) + başlığın sığması (1), en fazla 4.
+ *
+ * Gazete sabah 06:15'te kurulur. Eskiden "son 3 saat" en yüksek puandı: gece
+ * düşen önemsiz haber, önceki günün asıl gündemini geçiyordu (18 Aralık 2026
+ * manşeti: "Tarih öncesindeki dev eklembacaklılar"). Son 24 saat bu yüzden
+ * neredeyse eşit; ayrımı önem (coverage) yapar. 24 saatten eskisi dünkü
+ * baskının havuzundaydı: geriye düşer ki aynı haber iki gün üst üste çıkmasın.
+ */
 export function paperScore(item: DigestItem, now = Date.now()) {
   const hours = item.isoDate ? (now - Date.parse(item.isoDate)) / 3_600_000 : 999;
-  const fresh = hours <= 3 ? 4 : hours <= 8 ? 3 : hours <= 24 ? 2 : 1;
-  const image = item.image ? 2 : 0;
-  const length = item.title.length;
-  const fit = length <= 70 ? 2 : length <= 100 ? 1 : 0;
+  const fresh = hours <= 12 ? 2 : hours <= 24 ? 1 : -3;
+  const image = item.image ? 1 : 0;
+  const fit = item.title.length <= 100 ? 1 : 0;
   return fresh + image + fit;
 }
+
+/** Önem sayımına giren haberlerin yaşı: iki günlük gündem. */
+const COVERAGE_HOURS = 36;
+const COVERAGE_MAX = 7;
+
+/**
+ * Önem: aynı gündemi kaç AYRI yayın kuruluşu vermiş? Model yok; birbirinden
+ * bağımsız editörlerin aynı haberi seçmesi önemin en sade ölçüsü. İlk kuruluştan
+ * sonraki her biri 1 puan, aynı OLAYI (yalnızca konuyu değil) veren her biri
+ * yarım puan daha; en fazla COVERAGE_MAX.
+ */
+export function coverage(item: DigestItem, items: DigestItem[], sameStory: SameStory, now = Date.now()) {
+  const agenda = new Set<string>();
+  const story = new Set<string>();
+  for (const other of items) {
+    if (other.isoDate && (now - Date.parse(other.isoDate)) / 3_600_000 > COVERAGE_HOURS) continue;
+    const publisher = publisherOf(other);
+    if (story.has(publisher) || !sameStory(item, other, SAME_AGENDA_MIN)) continue;
+    agenda.add(publisher);
+    if (sameStory(item, other)) story.add(publisher);
+  }
+  const extra = (set: Set<string>) => new Set([...set, publisherOf(item)]).size - 1;
+  return Math.min(COVERAGE_MAX, extra(agenda) + extra(story) / 2);
+}
+
+/** Hafif konular: gündem sayfasında yer bulur ama asıl haberi geçmez. */
+const SOFT_TOPICS = new Set(["spor", "kultur"]);
+const isSoft = (item: DigestItem) => SOFT_TOPICS.has(item.topics?.[0] ?? "");
+
+/**
+ * Hizmet haberi: tarife, hesaplama, "saat kaçta" yazıları. Aynı gün her yayında
+ * çıktıkları için önem sayımında yükseliyorlardı ("2027 tanıklık ücret
+ * tarifeleri" ekonomi manşeti oluyordu, 23 Aralık 2026). Listede kalır, öne geçmez.
+ */
+const SERVICE =
+  /ne kadar (oldu|olacak)|kac (tl|lira|dolar|para)|saat kacta|ne zaman (acikla|yatacak|basli)|hangi kanalda|hesaplama|ucret(leri|i)? tarife|gider tarife|noter|yediemin|burc|cekilis|hava durumu|canli (izle|anlatim)|taziye/;
+const isService = (item: DigestItem) => SERVICE.test(normalizeText(item.title));
 
 /** İstanbul saatiyle yılın kaçıncı günü. */
 export function editionNumber(date = new Date()) {
@@ -195,17 +237,57 @@ export function firstSentence(text: string | undefined, max = 160) {
   return clipSummary(match ? match[1] : text, max);
 }
 
+/** Sayfada bir yayın kuruluşundan en fazla bu kadar haber (23 yerde). */
+export const PAPER_PER_PUBLISHER = 5;
+/**
+ * Aynı gündemin sayfadaki en fazla haberi. Sınırsızken "asgari ücret" ekonomi
+ * sayfasındaki 23 yerin 11'ini tutuyordu (23 Aralık 2026).
+ */
+export const PAPER_PER_AGENDA = 3;
+
+/**
+ * Sıralı listede sınırı aşanları sona alır (atmaz): havuz darsa sayfa yine
+ * dolar, genişse tek kaynak ya da tek konu sayfayı kaplamaz.
+ */
+function spread(ranked: DigestItem[], sameStory: SameStory) {
+  const kept: DigestItem[] = [];
+  const held: DigestItem[] = [];
+  const perPublisher = new Map<string, number>();
+  const phrases = new Map(ranked.map((item) => [item, titlePhrases(item.title)]));
+  const sameAgenda = (a: DigestItem, b: DigestItem) =>
+    sameStory(a, b, SAME_AGENDA_MIN) || phrases.get(a)!.some((phrase) => phrases.get(b)!.includes(phrase));
+  for (const item of ranked) {
+    const publisher = publisherOf(item);
+    const count = perPublisher.get(publisher) ?? 0;
+    const agenda = kept.filter((other) => sameAgenda(other, item)).length;
+    if (count >= PAPER_PER_PUBLISHER || agenda >= PAPER_PER_AGENDA) {
+      held.push(item);
+      continue;
+    }
+    perPublisher.set(publisher, count + 1);
+    kept.push(item);
+  }
+  return [...kept, ...held];
+}
+
 export function buildPaper(
   items: DigestItem[],
   now = Date.now(),
   section: PaperSection = PAPER_SECTIONS[0],
 ): Paper {
+  const sameStory = storyMatcher(items);
   const ranked = items
     .filter((item) => section.match(item))
     .map((item) => ({
       item,
-      // Yerel gündem baskılarında Türkiye sinyali +3 puan.
-      score: paperScore(item, now) + (section.homeFirst && isHomeItem(item) ? 3 : 0),
+      score:
+        paperScore(item, now) +
+        coverage(item, items, sameStory, now) +
+        // Baskının kendi alanı öne geçer: gündem ve ekonomide Türkiye, yapay zekâda alanın kendi yayınları.
+        // Pay küçük; çok yayının verdiği haber yine de üstte kalır.
+        ((section.homeFirst ? isHomeItem(item) : AI_SOURCES.has(item.source)) ? 1 : 0) -
+        (section.id !== "ai" && isSoft(item) ? 3 : 0) -
+        (isService(item) ? 4 : 0),
     }))
     .sort(
       (a, b) =>
@@ -216,7 +298,7 @@ export function buildPaper(
     .map((row) => row.item);
   // Aynı olay birkaç kaynaktan geliyorsa sayfaya en yüksek puanlısı girer
   // (1 Ekim 2026: Lagarde'ın uyarısı üç ayrı haber olarak basılmıştı).
-  const unique = dropRepeats(ranked, storyMatcher(items));
+  const unique = spread(dropRepeats(ranked, sameStory), sameStory);
 
   // ÖNCE fotoğraflı yerler doldurulur (manşet + 3 haber): bant ve yanlar
   // görselli haberleri tüketirse alt sıra fotoğrafsız kalıyordu (ölçüldü).

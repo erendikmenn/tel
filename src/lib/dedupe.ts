@@ -1,4 +1,5 @@
 import type { DigestItem } from "./digest";
+import { publisherOf } from "./feeds";
 import { normalizeText } from "./text";
 
 /**
@@ -12,8 +13,10 @@ import { normalizeText } from "./text";
  * havuzdaki nadirliğiyle (idf) ağırlanır, başlık kökleri iki kat sayılır. İki
  * haber şu durumlarda aynı olaydır:
  * - benzerlik (kosinüs) >= SAME_STORY_MIN, ya da
- * - dilleri farklıysa (TR ↔ EN, kelimeler örtüşmez): başlıklarda en az iki
- *   ortak nadir özel ad ("Christa Pike") ve zayıf bir benzerlik.
+ * - dilleri farklıysa (TR ↔ EN, kelimeler örtüşmez): başlıklarda en az biri
+ *   nadir iki ortak özel ad ("Trump" + "Eisenkot") ve zayıf bir benzerlik, ya da
+ * - dilleri aynı, yayınları farklıysa: iki başlıkta da aynı tam ad ("Clint
+ *   Eastwood"), özel ad olmayan bir ortak kök ve SAME_NAME_MIN kadar benzerlik.
  * Yönleri zıt piyasa başlıkları ("yükselişle" ↔ "düşüşle") hiç birleşmez.
  *
  * Eşikler 1 Ekim 2026 canlı havuzunda (400 haber) ve fixture'da ölçüldü:
@@ -21,10 +24,23 @@ import { normalizeText } from "./text";
  * BoE'nin ve Lagarde'ın ayrı yapay zekâ uyarıları 0,28-0,36.
  */
 export const SAME_STORY_MIN = 0.4;
+/**
+ * Aynı gündem: aynı olay olmasa da aynı konunun başka bir yanı ("asgari ücret
+ * belirlendi" ↔ "sendikalardan asgari ücrete tepki"). Sayfadan eleme için değil,
+ * bir konunun ne kadar büyük olduğunu ölçmek için (bkz. paper.ts → coverage).
+ */
+export const SAME_AGENDA_MIN = 0.25;
 /** Farklı dilde iki başlık için benzerlik tabanı (ölçüldü: aynı olay 0,16+, farklı 0,12). */
 const CROSS_LANGUAGE_MIN = 0.15;
-/** Özel ad "nadir" sayılır: havuzda en fazla bu kadar haberde geçiyorsa (400'de %3). */
-const NAME_MAX_DF = 12;
+/**
+ * Aynı tam adı taşıyan iki başlık için taban. Ölçüm (23 Aralık 2026, 683 haber): Clint Eastwood'un ölümü üç gazetede
+ * 0,30-0,38 benzerlikte kalıp ayrı haber sayılıyordu. Ortak kök şartı, aynı kişinin ayrı haberlerini ayırıyor:
+ * Eisenkot'un iki açıklaması 0,36, Beyaz Saray'ın iki haberi 0,30 benzer ama ad dışında ortak sözcükleri yok. Aynı yayının
+ * iki haberi sayılmaz: yayın aynı olayı iki kez yazmaz, aynı kişiyi yazar (CNBC'de iki ayrı Jim Cramer yazısı 0,31).
+ */
+const SAME_NAME_MIN = 0.28;
+/** Özel ad "nadir" sayılır: havuzdaki haberlerin en fazla %3'ünde geçiyorsa (400 haberde 12). */
+const NAME_MAX_SHARE = 0.03;
 const ROOT_LENGTH = 6;
 /** Kökün başı da sözlükteyse ona katlanır; ama en az bu kadar harf ("fon" ≠ "fonksiyon"). */
 const MIN_PREFIX = 4;
@@ -116,6 +132,14 @@ function roots(text: string): Roots {
   return out;
 }
 
+/** Başlıkta art arda gelen iki özel adın kökleri: "clint eastwo". */
+function fullNames(title: Roots) {
+  const words = [...title];
+  return new Set(
+    words.slice(1).flatMap(([root, proper], index) => (proper && words[index][1] ? [words[index][0] + " " + root] : [])),
+  );
+}
+
 function direction(title: string) {
   const words = normalizeText(title).split(" ");
   const has = (list: string[]) =>
@@ -181,7 +205,7 @@ export function storyMatcher(items: DigestItem[]) {
     profile.norm = Math.sqrt([...profile.vector.values()].reduce((sum, weight) => sum + weight * weight, 0));
   }
 
-  return function sameStory(a: DigestItem, b: DigestItem) {
+  return function sameStory(a: DigestItem, b: DigestItem, min = SAME_STORY_MIN) {
     const pa = profiles.get(a);
     const pb = profiles.get(b);
     if (!pa || !pb || a === b) return a === b;
@@ -190,14 +214,41 @@ export function storyMatcher(items: DigestItem[]) {
     let dot = 0;
     for (const [root, weight] of pa.vector) dot += weight * (pb.vector.get(root) ?? 0);
     const similarity = pa.norm && pb.norm ? dot / (pa.norm * pb.norm) : 0;
-    if (similarity >= SAME_STORY_MIN) return true;
-    if (pa.turkish === pb.turkish || similarity < CROSS_LANGUAGE_MIN) return false;
+    if (similarity >= min) return true;
+    const isRare = (root: string) => (df.get(root) ?? 0) <= items.length * NAME_MAX_SHARE;
+    if (pa.turkish === pb.turkish) {
+      if (similarity < SAME_NAME_MIN || publisherOf(a) === publisherOf(b)) return false;
+      const names = fullNames(pb.title);
+      return (
+        [...pa.title].some(([root, proper]) => !proper && pb.title.get(root) === false) &&
+        [...fullNames(pa.title)].some((name) => names.has(name) && name.split(" ").some(isRare))
+      );
+    }
+    if (similarity < CROSS_LANGUAGE_MIN) return false;
 
     const sharedNames = [...pa.title].filter(
-      ([root, proper]) => proper && pb.title.get(root) === true && (df.get(root) ?? 0) <= NAME_MAX_DF,
+      ([root, proper]) => proper && pb.title.get(root) === true,
     );
-    return sharedNames.length >= 2;
+    const rare = sharedNames.some(([root]) => isRare(root));
+    return rare && sharedNames.length >= 2;
   };
+}
+
+/** Her haberde geçebilen ikililer; ortak olmaları aynı konu demek değildir. */
+const LOOSE_PHRASE = /^(?:\S*\d\S* .+|.+ \S*\d\S*|(?:milyar|milyon|bin) .+|yapay zeka.*)$/;
+
+/**
+ * Başlıktaki ardışık kök ikilileri ("asgari ucret", "merkez banka"). Aynı
+ * konunun çok farklı cümlelerle yazılmış haberlerini tanır; benzerlik ölçüsü
+ * konu büyüdükçe zayıflıyor, çünkü kelimeleri havuzda sıradanlaşıyor.
+ */
+export function titlePhrases(title: string) {
+  // 5 harf: "ücret", "ücreti", "ücrette" aynı kök (burada havuz sözlüğüyle katlama yok).
+  const words = [...roots(title).keys()].map((root) => root.slice(0, 5));
+  return words
+    .slice(1)
+    .map((word, index) => words[index] + " " + word)
+    .filter((phrase) => !LOOSE_PHRASE.test(phrase));
 }
 
 /**

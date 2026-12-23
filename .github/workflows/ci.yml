@@ -1,0 +1,32 @@
+name: ci
+
+# Bülten hattı her sabah main'i klonlayıp kurar: main'e giren hata ertesi
+# sabahın gazetesine girer. Derleme ağdan canlı besleme çeker; bir kaynak
+# ulaşılmazsa sayfa yine kurulur, o yüzden burada da güvenle çalışır.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kontrol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm audit --audit-level=high --omit=dev
+      - run: npm run build
