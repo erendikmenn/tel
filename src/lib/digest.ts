@@ -95,7 +95,7 @@ async function fetchFeed(feed: (typeof FEEDS)[number]) {
   return (parsed.items ?? [])
     .filter((item) => item.title && item.link)
     .filter((item) => isSane(feedDate(item.isoDate, item.pubDate)))
-    .filter((item) => !isSkipped(item.link!))
+    .filter((item) => !isSkipped(feed, item.link!, item.title!))
     // Toplayıcı feed'ler (ör. Google News sorgusu) yüzlerce kalem döndürebiliyor;
     // havuzu domine etmemeleri için kaynak başına sınır verilebilir.
     .slice(0, feed.limit ?? Number.POSITIVE_INFINITY)

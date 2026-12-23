@@ -17,6 +17,8 @@ export type Feed = {
    * aynı kuruluşun feed'leri tek sayılır: TRT Haber ile TRT Ekonomi iki ayrı onay değildir.
    */
   publisher?: string;
+  /** Genel teknoloji yayını: yalnızca başlığında yapay zekâ geçen yazıları alınır (bkz. skip.ts). */
+  aiOnly?: boolean;
 };
 
 /** Kaynak panelindeki toplu seçim grupları. */
@@ -99,6 +101,8 @@ export const FEEDS: Feed[] = [
   { id: "nvidia", name: "NVIDIA", url: "https://blogs.nvidia.com/feed/", group: "ai", topic: "teknoloji" },
 
   // Yapay zekâ medyası
+  // Türkçe yapay zekâ haberi. Yazılarının çoğu telefon ve donanım, o yüzden aiOnly.
+  { id: "shiftdelete", name: "ShiftDelete", url: "https://shiftdelete.net/feed", group: "ai", topic: "teknoloji", aiOnly: true },
   { id: "techcrunch-ai", name: "TechCrunch AI", url: "https://techcrunch.com/category/artificial-intelligence/feed/", group: "ai", topic: "teknoloji" },
   { id: "verge-ai", name: "The Verge AI", url: "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", group: "ai", topic: "teknoloji" },
   { id: "wired-ai", name: "Wired AI", url: "https://www.wired.com/feed/tag/ai/latest/rss", group: "ai", topic: "teknoloji" },

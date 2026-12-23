@@ -51,7 +51,7 @@ export async function fetchRealItems(): Promise<DigestItem[]> {
     const { feed, parsed } = result.value;
     let taken = 0;
     for (const raw of parsed.items as RawItem[]) {
-      if (!raw.title || !raw.link || isSkipped(raw.link)) continue;
+      if (!raw.title || !raw.link || isSkipped(feed, raw.link, raw.title)) continue;
       const iso = feedDate(raw.isoDate, raw.pubDate);
       if (iso && Date.now() - Date.parse(iso) > MAX_AGE_HOURS * 3600_000) continue;
       if (taken >= (feed.limit ?? Number.POSITIVE_INFINITY)) continue;

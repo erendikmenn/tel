@@ -1,3 +1,6 @@
+import type { Feed } from "./feeds";
+import { normalizeText } from "./text";
+
 /**
  * Gazeteye girmeyen kalemler. Sayfa okunmak için basılıyor ve her başlık
  * kaynağın yazısına çıkıyor; şunların yazısı yok:
@@ -7,6 +10,11 @@
  */
 const SKIP_PATH = /\/(?:videos?|newsfeed|insider-trading-news)\//;
 
-export function isSkipped(link: string) {
-  return SKIP_PATH.test(link);
+/** Başlığında bunlardan biri geçen yazı yapay zekâ haberidir (bkz. Feed.aiOnly). Nvidia yok: teknoloji sitelerinde çoğu ekran kartı haberi. */
+const AI_TITLE =
+  /(^| )(ai|yz|yapay zeka\w*|gpt \d\S*|gpt|chatgpt\w*|openai\w*|anthropic\w*|claude\w*|gemini\w*|copilot\w*|deepmind\w*|llm|grok\w*|deepseek\w*|mistral\w*)( |$)/;
+
+export function isSkipped(feed: Pick<Feed, "aiOnly">, link: string, title: string) {
+  if (SKIP_PATH.test(link)) return true;
+  return Boolean(feed.aiOnly) && !AI_TITLE.test(normalizeText(title));
 }
