@@ -249,6 +249,10 @@ export function checkDuplicateRules(items: DigestItem[], now: number, assert: Pa
     story("Euronews", "İsrail Başbakanı Eisenkot: Türkiye ile ilişkiler yeniden değerlendirilmeli"),
     story("BBC Türkçe", "Trump, yeni İsrail Başbakanı Eisenkot ile görüştü: İran'a yeni saldırı şimdilik gündemde yok"),
   ];
+  const cramer = [
+    story("CNBC", "Jim Cramer says these 5 stocks would make great Christmas gifts for your kids"),
+    story("CNBC", "Jim Cramer identifies 5 stock market ‘no-fly zones’ for investors to avoid"),
+  ];
   const boe = story("Bloomberg HT", "İngiltere Merkez Bankası'ndan yapay zeka kaynaklı şok uyarısı", "İngiltere Merkez Bankası (BOE) Başkanı Andrew Bailey, yapay zekanın finans piyasalarında sarsıntılara yol açabileceğini belirtti.");
   const bist = "Borsa İstanbul'da BIST 100 endeksi, günü yüzde 2,53 değer kazanarak 12.249,04 puandan tamamladı.";
   const borsa = [
@@ -279,7 +283,7 @@ export function checkDuplicateRules(items: DigestItem[], now: number, assert: Pa
     story("BBC Türkçe", "AKP Genel Başkan Yardımcısı Hayati Yazıcı, fon kriziyle ilgili iddialara ne yanıt verdi?", "AKP'nin Siyasi ve Hukuk İşlerinden sorumlu Genel Başkan Yardımcısı Hayati Yazıcı açıklama yaptı."),
   ];
   const added = [...lagarde, boe, ...borsa, ...avrupa, ...pike, ...france, ...ice, ...fon];
-  const pool = [...added, ...items, ...eastwood, ...eisenkot];
+  const pool = [...added, ...items, ...eastwood, ...eisenkot, ...cramer];
   const same = storyMatcher(pool);
   const allSame = (group: DigestItem[]) => group.every((a) => group.every((b) => same(a, b)));
   const noneSame = (group: DigestItem[]) => group.every((a) => group.every((b) => a === b || !same(a, b)));
@@ -287,7 +291,7 @@ export function checkDuplicateRules(items: DigestItem[], now: number, assert: Pa
   assert("tekrar: Lagarde'ın uyarısı üç kaynakta tek olay", allSame(lagarde));
   assert("tekrar: Borsa İstanbul kapanışı üç kaynakta tek olay", allSame(borsa));
   assert("tekrar: aynı kişinin ölümü üç kaynakta tek olay", allSame(eastwood));
-  assert("tekrar: aynı kişinin ayrı haberleri ayrı", noneSame(eisenkot));
+  assert("tekrar: aynı kişinin ayrı haberleri ayrı", noneSame(eisenkot) && noneSame(cramer));
   assert("tekrar: Avrupa borsaları iki kaynakta tek olay", allSame(avrupa));
   assert("tekrar: Christa Pike TR ↔ EN tek olay", allSame(pike));
   assert("tekrar: Fransa okul protestoları (French ↔ France) tek olay", allSame(france));

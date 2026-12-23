@@ -1,4 +1,5 @@
 import type { DigestItem } from "./digest";
+import { publisherOf } from "./feeds";
 import { normalizeText } from "./text";
 
 /**
@@ -14,8 +15,8 @@ import { normalizeText } from "./text";
  * - benzerlik (kosinüs) >= SAME_STORY_MIN, ya da
  * - dilleri farklıysa (TR ↔ EN, kelimeler örtüşmez): başlıklarda en az biri
  *   nadir iki ortak özel ad ("Trump" + "Eisenkot") ve zayıf bir benzerlik, ya da
- * - dilleri aynıysa: iki başlıkta da aynı tam ad ("Clint Eastwood"), özel ad
- *   olmayan en az bir ortak kök ve SAME_NAME_MIN kadar benzerlik.
+ * - dilleri aynı, yayınları farklıysa: iki başlıkta da aynı tam ad ("Clint
+ *   Eastwood"), özel ad olmayan bir ortak kök ve SAME_NAME_MIN kadar benzerlik.
  * Yönleri zıt piyasa başlıkları ("yükselişle" ↔ "düşüşle") hiç birleşmez.
  *
  * Eşikler 1 Ekim 2026 canlı havuzunda (400 haber) ve fixture'da ölçüldü:
@@ -34,7 +35,8 @@ const CROSS_LANGUAGE_MIN = 0.15;
 /**
  * Aynı tam adı taşıyan iki başlık için taban. Ölçüm (23 Aralık 2026, 683 haber): Clint Eastwood'un ölümü üç gazetede
  * 0,30-0,38 benzerlikte kalıp ayrı haber sayılıyordu. Ortak kök şartı, aynı kişinin ayrı haberlerini ayırıyor:
- * Eisenkot'un iki açıklaması 0,36, Beyaz Saray'ın iki haberi 0,30 benzer ama ad dışında ortak sözcükleri yok.
+ * Eisenkot'un iki açıklaması 0,36, Beyaz Saray'ın iki haberi 0,30 benzer ama ad dışında ortak sözcükleri yok. Aynı yayının
+ * iki haberi sayılmaz: yayın aynı olayı iki kez yazmaz, aynı kişiyi yazar (CNBC'de iki ayrı Jim Cramer yazısı 0,31).
  */
 const SAME_NAME_MIN = 0.28;
 /** Özel ad "nadir" sayılır: havuzdaki haberlerin en fazla %3'ünde geçiyorsa (400 haberde 12). */
@@ -215,7 +217,7 @@ export function storyMatcher(items: DigestItem[]) {
     if (similarity >= min) return true;
     const isRare = (root: string) => (df.get(root) ?? 0) <= items.length * NAME_MAX_SHARE;
     if (pa.turkish === pb.turkish) {
-      if (similarity < SAME_NAME_MIN) return false;
+      if (similarity < SAME_NAME_MIN || publisherOf(a) === publisherOf(b)) return false;
       const names = fullNames(pb.title);
       return (
         [...pa.title].some(([root, proper]) => !proper && pb.title.get(root) === false) &&

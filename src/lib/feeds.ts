@@ -111,3 +111,7 @@ export const FEEDS: Feed[] = [
   // Anthropic'in resmî RSS'i yok (hepsi 404); haberleri Google News sorgusuyla gelir.
   { id: "gnews-anthropic", name: "Anthropic (Google News)", url: "https://news.google.com/rss/search?q=Anthropic&hl=en-US&gl=US&ceid=US:en", group: "ai", limit: 12, topic: "teknoloji" },
 ];
+
+const PUBLISHERS = new Map(FEEDS.map((feed) => [feed.name, feed.publisher ?? feed.name]));
+/** Haberin yayıncısı: "BBC World" ile "BBC Türkçe" aynı yayındır. */
+export const publisherOf = (item: { source: string }) => PUBLISHERS.get(item.source) ?? item.source;

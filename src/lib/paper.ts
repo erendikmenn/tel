@@ -1,6 +1,6 @@
 import { SAME_AGENDA_MIN, dropRepeats, storyMatcher, titlePhrases } from "./dedupe";
 import type { DigestItem } from "./digest";
-import { FEEDS } from "./feeds";
+import { FEEDS, publisherOf } from "./feeds";
 import { normalizeText } from "./text";
 
 /**
@@ -166,9 +166,6 @@ export function paperScore(item: DigestItem, now = Date.now()) {
   const fit = item.title.length <= 100 ? 1 : 0;
   return fresh + image + fit;
 }
-
-const PUBLISHERS = new Map(FEEDS.map((feed) => [feed.name, feed.publisher ?? feed.name]));
-const publisherOf = (item: DigestItem) => PUBLISHERS.get(item.source) ?? item.source;
 
 /** Önem sayımına giren haberlerin yaşı: iki günlük gündem. */
 const COVERAGE_HOURS = 36;
